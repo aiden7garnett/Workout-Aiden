@@ -183,6 +183,16 @@ body.focusing .tabs{display:none}
 .nopr{margin:18px 0 0;opacity:.9}
 a.sub{text-align:center;text-decoration:none}
 [hidden]{display:none!important}
+.swipe{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0 16px;scroll-padding:0 16px;overscroll-behavior-x:contain}
+.swipe::-webkit-scrollbar{display:none}
+.swipe .hero{flex:0 0 calc(100% - 26px);scroll-snap-align:start;margin-bottom:0;display:flex;flex-direction:column}
+.swipe .hero .go{margin-top:auto}
+.hero li em{white-space:normal;text-align:right;max-width:46%}
+.htop{display:flex;justify-content:space-between;gap:10px}
+.dots{display:flex;justify-content:center;gap:4px;margin:8px 0 14px}
+.dots button{width:28px;height:28px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.dots button::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dots button.on::after{background:var(--red);width:22px;border-radius:99px}
 .tools{display:grid;gap:8px;margin-top:10px}
 .tools button,.tools label{display:block;text-align:center;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:14px;font-weight:700;cursor:pointer}
 .tools input{display:none}

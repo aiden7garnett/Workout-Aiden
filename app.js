@@ -92,17 +92,21 @@ function home() {
   const trained = new Set(realLogs().map(l => l.date));
   const wk = [];
   for (let i = 6; i >= 0; i--) { const d = daysAgo(i); wk.push(`<div>${parseD(d).toLocaleDateString(undefined, {weekday: 'narrow'})}<i class="${trained.has(d) ? 'on' : ''} ${d === t ? 'today' : ''}">${parseD(d).getDate()}</i></div>`); }
-  const items = nu.blocks.flatMap(b => b[1]);
   const last = id => { const l = realLogs().find(x => x.sid === id); return l ? 'Last done ' + fmtD(l.date) : 'Not done yet'; };
   const md = mobDone(t);
+  // up-next session first, then the rest in plan order
+  const i0 = PLAN.indexOf(nu), order = PLAN.slice(i0).concat(PLAN.slice(0, i0));
+  const card = (s, n) => {
+    const items = s.blocks.flatMap(b => b[1]);
+    return `<section class="hero" data-sid="${s.id}"><div class="htop"><small>${n === 0 ? 'Up next' : esc(last(s.id))}</small><small>${n + 1}/${order.length}</small></div><h1>${s.name}</h1><p>${s.focus}${n === 0 ? ' · ' + esc(last(s.id)) : ''}</p>
+     <ol>${items.map(it => `<li><span>${esc(it[0])}</span>${esc(it[1])}<em>${(it[4] || 'l') === 'c' ? esc(it[3]) : it[2] + ' × ' + esc(it[3])}</em></li>`).join('')}</ol>
+     <a class="go" href="#${s.id}">Start ${s.name}</a></section>`;
+  };
   return `<p class="date">${new Date().toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric'})}</p>
-  <section class="hero"><small>Up next</small><h1>${nu.name}</h1><p>${nu.focus}</p>
-   <ol>${items.map(it => `<li><span>${it[0]}</span>${esc(it[1])}<em>${it[2]} × ${esc(it[3])}</em></li>`).join('')}</ol>
-   <a class="go" href="#${nu.id}">Start ${nu.name}</a></section>
+  <div class="swipe" id="swipe" aria-label="Sessions, swipe for more">${order.map(card).join('')}</div>
+  <div class="dots" id="dots">${order.map((s, n) => `<button aria-label="Show ${s.name}" data-dot="${n}" class="${n ? '' : 'on'}"></button>`).join('')}</div>
   <div class="week">${wk.join('')}</div>
-  <a class="mini" href="#daily"><b>Daily mobility</b><div class="bar"><i style="width:${md / DAILY.length * 100}%"></i></div><span>${md}/${DAILY.length}</span></a>
-  <h2 class="sec">All sessions</h2>
-  <div class="list">${PLAN.map(s => `<a class="card" href="#${s.id}"><span class="ic">${s.id === 'runs' ? 'R' : s.id.slice(1)}</span><div><h3>${s.name}</h3><p>${s.focus}<br>${last(s.id)}</p></div><span class="ar">›</span></a>`).join('')}</div>`;
+  <a class="mini" href="#daily"><b>Daily mobility</b><div class="bar"><i style="width:${md / DAILY.length * 100}%"></i></div><span>${md}/${DAILY.length}</span></a>`;
 }
 
 function getActive(sid) {
@@ -236,6 +240,16 @@ function render() {
     a.removeAttribute('aria-current'); if (on) a.setAttribute('aria-current', 'page');
   }
   if (!S(view)) { hideRest(); wake(false); }
+  if (view === 'home') wireSwipe();
+}
+function wireSwipe() {
+  const sw = $('swipe'), dots = [...document.querySelectorAll('#dots button')];
+  if (!sw) return;
+  const cur = () => Math.round(sw.scrollLeft / (sw.firstElementChild.offsetWidth + 12));
+  sw.addEventListener('scroll', () => { const c = cur(); dots.forEach((d, n) => d.classList.toggle('on', n === c)); }, {passive: true});
+  dots.forEach((d, n) => d.addEventListener('click', () => sw.children[n].scrollIntoView({behavior: reduced() ? 'auto' : 'smooth', block: 'nearest', inline: 'start'})));
+  sw.tabIndex = 0;
+  sw.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const n = Math.max(0, Math.min(sw.children.length - 1, cur() + (e.key === 'ArrowRight' ? 1 : -1))); sw.children[n].scrollIntoView({behavior: 'smooth', block: 'nearest', inline: 'start'}); } });
 }
 addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
 
