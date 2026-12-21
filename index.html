@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Workouts</title>
+<meta name="theme-color" content="#e2412b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Workouts">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131110);--card:light-dark(#f4f1ee,#1f1b19);--ink:light-dark(#16120f,#f3eee9);--mute:light-dark(#6d655f,#a89f98);--line:light-dark(#e4ded8,#332d2a);--red:light-dark(#e2412b,#ff5a40);--on:#fff;--ok:light-dark(#1f7a4d,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,'Segoe UI',Roboto,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.05;font-weight:800}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 130px max(16px,env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+.top{display:flex;align-items:center;justify-content:space-between;padding:18px 0 10px;gap:12px}
+.top b{font-weight:800;font-size:15px;letter-spacing:.01em}
+.pill{font-size:13px;color:var(--mute);background:var(--card);border-radius:99px;padding:4px 10px;white-space:nowrap}
+.pill.warn{color:var(--red)}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.tabs a{flex:1;max-width:200px;text-align:center;text-decoration:none;padding:10px 4px;font-weight:700;font-size:14px;color:var(--mute);border-radius:12px}
+.tabs a[aria-current=page]{color:var(--red);background:var(--card)}
+
+
+/* home */
+.date{color:var(--mute);font-size:15px;margin:4px 0 14px}
+.hero{background:var(--red);color:var(--on);border-radius:22px;padding:22px 20px 20px;margin-bottom:18px}
+.hero small{font-weight:700;opacity:.85;font-size:14px}
+.hero h1{font-size:44px;margin:6px 0 4px}
+.hero p{margin:0 0 14px;opacity:.92}
+.hero ol{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:6px}
+.hero li{display:flex;gap:10px;align-items:baseline;border-top:1px solid rgba(255,255,255,.25);padding-top:6px}
+.hero li span{font-weight:800;width:2.2em;flex:none}
+.hero li em{margin-left:auto;font-style:normal;opacity:.85;white-space:nowrap}
+.go{display:block;text-align:center;background:var(--on);color:#16120f;text-decoration:none;font-weight:800;border-radius:14px;padding:14px;font-size:17px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 20px}
+.week div{text-align:center;font-size:13px;color:var(--mute)}
+.week i{display:block;margin:4px auto 0;width:30px;height:30px;border-radius:50%;background:var(--card);font-style:normal;line-height:30px;font-weight:700;color:var(--mute)}
+.week i.on{background:var(--ink);color:var(--bg)}
+.week i.today{box-shadow:0 0 0 2px var(--red)}
+h2.sec{font-size:22px;margin:22px 0 10px}
+.list{display:grid;gap:10px}
+.card{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;padding:14px 16px;text-decoration:none}
+.card .ic{flex:none;width:46px;height:46px;border-radius:12px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:17px}
+.card h3{font-size:18px}
+.card p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.card .ar{margin-left:auto;color:var(--mute);font-size:22px}
+.mini{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;padding:14px 16px;text-decoration:none}
+.bar{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);border-radius:99px}
+
+
+/* session */
+.sh{padding:4px 0 8px}
+.back{display:inline-flex;align-items:center;gap:4px;text-decoration:none;color:var(--mute);font-weight:700;padding:8px 0;min-height:44px}
+.sh h1{font-size:40px}
+.sh p{margin:6px 0 0;color:var(--mute)}
+.blk{margin-top:22px}
+.blk>h2{font-size:14px;font-weight:800;color:var(--red);margin:0 0 8px}
+.ex{background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px}
+.exh{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
+.lb{flex:none;min-width:38px;height:38px;padding:0 6px;border-radius:10px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:15px}
+.exh h3{font-size:19px;line-height:1.15}
+.exh p{margin:3px 0 0;color:var(--mute);font-size:14px}
+.exh p b{color:var(--ink);font-weight:700}
+.row{display:grid;grid-template-columns:28px minmax(0,1fr) 14px minmax(0,1fr) 48px;gap:8px;align-items:center;padding:4px 0}
+.row .n{font-weight:800;color:var(--mute);text-align:center}
+.row input{width:100%;height:46px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:0 10px;font-size:16px;text-align:center}
+.row input::placeholder{color:var(--mute);opacity:.7}
+.row .x{color:var(--mute);text-align:center}
+.ck{width:48px;height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:20px;font-weight:800;color:var(--mute);cursor:pointer}
+.ck[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.row.done input{border-color:transparent;background:var(--line)}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:10px;align-items:center;padding:4px 0}
+.crow span{font-weight:700}
+.crow span small{display:block;color:var(--mute);font-weight:400;font-size:14px}
+.note{width:100%;min-height:80px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);padding:12px;font-size:16px;resize:vertical}
+.fin{display:block;width:100%;margin-top:16px;border:0;border-radius:16px;background:var(--red);color:#fff;font-weight:800;font-size:18px;padding:16px;cursor:pointer}
+.fin:disabled{opacity:.5}
+.sub{display:block;width:100%;margin-top:8px;border:0;background:none;color:var(--mute);font-weight:700;padding:12px;cursor:pointer}
+#rest{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border:0;border-radius:99px;padding:10px 18px;font-weight:800;font-size:16px;z-index:6;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+
+
+/* daily + history */
+.ring{display:flex;align-items:center;gap:18px;background:var(--red);color:#fff;border-radius:22px;padding:20px;margin-bottom:16px}
+.ring b{font-size:52px;line-height:1;font-weight:800}
+.ring p{margin:0;opacity:.92}
+.mob{display:grid;gap:8px}
+.mitem{background:var(--card);border-radius:16px;padding:0 0 4px}
+.mitem ul{margin:0;padding:0 16px 12px 34px;color:var(--mute);font-size:15px;display:grid;gap:3px}
+.cn{color:var(--red)!important;font-weight:700}
+.mrow{display:flex;align-items:center;gap:12px;padding:10px 12px 6px 16px}
+.mrow span{font-weight:700;font-size:17px;flex:1}
+.mrow a{font-size:14px;font-weight:700;color:var(--red);text-decoration:none;padding:10px 6px}
+.grid14{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}
+.grid14 i{aspect-ratio:1;border-radius:8px;background:var(--card);display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--mute)}
+.grid14 i.part{background:var(--line);color:var(--ink)}
+.grid14 i.full{background:var(--red);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{background:var(--card);border-radius:16px;padding:14px}
+.stats b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.stats span{font-size:13px;color:var(--mute)}
+select{width:100%;height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px;font-size:16px}
+.prog{display:grid;gap:6px;margin-top:12px}
+.prow{display:grid;grid-template-columns:56px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:14px}
+.prow span{color:var(--mute)}
+.prow i{display:block;height:22px;border-radius:6px;background:var(--red)}
+.prow b{text-align:right}
+.empty{color:var(--mute);background:var(--card);border-radius:16px;padding:16px}
+details.lg{background:var(--card);border-radius:16px;padding:0 16px;margin-bottom:8px}
+details.lg summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:14px 0;min-height:44px}
+details.lg summary::-webkit-details-marker{display:none}
+details.lg summary b{font-size:17px}
+details.lg summary span{color:var(--mute);font-size:14px;margin-left:auto;text-align:right}
+.lgb{padding:0 0 14px;font-size:15px}
+.lgb div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:6px 0}
+.lgb div em{font-style:normal;color:var(--mute);text-align:right}
+.del{border:0;background:none;color:var(--red);font-weight:700;padding:10px 0;cursor:pointer}
+
+.tools{display:grid;gap:8px;margin-top:10px}
+.tools button,.tools label{display:block;text-align:center;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:14px;font-weight:700;cursor:pointer}
+.tools input{display:none}
+.hint{color:var(--mute);font-size:14px;margin:8px 0 0}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><b>Deeds 2027</b><span class="pill" id="status">Saved on this phone</span></div>
+  <main id="app"><p style="color:var(--mute)">Loading your plan…</p></main>
+</div>
+<nav class="tabs" id="tabs">
+  <a href="#home" data-t="home">Workouts</a>
+  <a href="#daily" data-t="daily">Daily</a>
+  <a href="#history" data-t="history">History</a>
+</nav>
+<div id="rest" hidden></div>
+<script src="plan.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
