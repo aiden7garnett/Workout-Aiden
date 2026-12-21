@@ -183,6 +183,52 @@ body.focusing .tabs{display:none}
 .nopr{margin:18px 0 0;opacity:.9}
 a.sub{text-align:center;text-decoration:none}
 [hidden]{display:none!important}
+/* suggestions */
+.sug{margin:6px 0 0!important;display:inline-block;background:#e9f6ee;color:#1f6b43!important;border-radius:8px;padding:2px 8px;font-size:14px!important}
+.sug b{color:inherit!important}
+.sug.same{background:var(--line);color:var(--ink)!important}
+:root[data-theme=dark] .sug:not(.same){background:#173a28;color:#7fe0aa!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .sug:not(.same){background:#173a28;color:#7fe0aa!important}}
+.exi{flex:1}
+.platesbtn{flex:none;height:38px;padding:0 12px;border-radius:10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);font-weight:800;font-size:14px;cursor:pointer}
+.platesbtn.sm{height:30px;padding:0 10px;font-size:13px;margin-left:8px;vertical-align:middle}
+.fin2 label{position:relative}
+/* plate sheet */
+#sheet{position:fixed;inset:0;z-index:22;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.sh2{background:var(--bg);width:100%;max-width:640px;border-radius:24px 24px 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.shh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.shh small{color:var(--red);font-weight:800}
+.shh h2{font-size:26px;margin-top:2px}
+.shh button{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);font-size:18px;cursor:pointer}
+.pwl{display:grid;gap:4px;margin:14px 0 10px;font-weight:700;color:var(--mute);font-size:14px}
+.pwl input{height:64px;border:1.5px solid var(--line);border-radius:16px;background:var(--bg);font-size:30px;font-weight:800;text-align:center}
+.bars{display:flex;flex-wrap:wrap;gap:6px}
+.bars button{height:40px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:14px;cursor:pointer}
+.bars button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bb{display:flex;align-items:center;justify-content:center;margin:22px 0 8px;min-height:140px}
+.shaft{width:min(34%,140px);height:12px;background:#9aa0a6;border-radius:3px}
+.sleeve{display:flex;align-items:center;gap:2px;min-width:30px;height:16px;background:linear-gradient(#b9bec6,#b9bec6) center/100% 16px no-repeat;padding:0 4px}
+.sleeve.l{justify-content:flex-end}
+.sleeve i{display:grid;place-items:center;width:18px;border-radius:4px;flex:none}
+.sleeve i span{writing-mode:vertical-rl;transform:rotate(180deg);color:#fff;font-size:11px;font-weight:800;font-style:normal}
+.each{text-align:center;font-size:20px;margin:6px 0 0}
+.sh2 .hint{text-align:center}
+/* editor */
+.shb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:14px}
+.shb .focusbtn{margin-top:0}
+.editbtn{border:1.5px solid var(--line);border-radius:16px;background:var(--card);font-weight:800;padding:0 16px;cursor:pointer}
+.ed{background:var(--card);border-radius:16px;padding:12px;margin-bottom:10px;display:grid;gap:8px}
+.ed input,.ed select{width:100%;height:46px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:0 10px;font-size:16px}
+.edr{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px}
+.edr .el{text-align:center;font-weight:800}
+.edr input[data-e="1"]{font-weight:700}
+.edr3{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,1.2fr);gap:8px}
+.edr3 label{display:grid;gap:2px;font-size:13px;font-weight:700;color:var(--mute)}
+.edb{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.edb button{height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;cursor:pointer}
+.edb button[data-rm]{color:var(--red)}
+.edb button:disabled{opacity:.35}
+.addex{width:100%;height:50px;border-radius:14px;border:2px dashed var(--line);background:none;font-weight:800;color:var(--red);cursor:pointer}
 .swipe{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0 16px;scroll-padding:0 16px;overscroll-behavior-x:contain}
 .swipe::-webkit-scrollbar{display:none}
 .swipe .hero{flex:0 0 calc(100% - 26px);scroll-snap-align:start;margin-bottom:0;display:flex;flex-direction:column}
@@ -213,6 +259,7 @@ a.sub{text-align:center;text-decoration:none}
 <div id="rest" hidden></div>
 <div id="hold" hidden role="dialog" aria-label="Hold timer" aria-live="polite"></div>
 <div id="toast" hidden role="status"></div>
+<div id="sheet" hidden></div>
 <canvas id="confetti" hidden aria-hidden="true"></canvas>
 <script src="plan.js"></script>
 <script src="app.js"></script>

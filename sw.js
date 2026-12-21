@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app on the phone.
 // Bump VERSION whenever you change any file so phones pick up the update.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const FILES = ['./', './index.html', './app.js', './plan.js', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

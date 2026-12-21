@@ -1,14 +1,34 @@
 // Workout tracker. Everything is saved on this phone (localStorage), so it works offline.
 {
-const PLAN = window.PLAN, DAILY = window.DAILY;
-
-// flatten exercises with stable keys
-const EX = {};
-for (const s of PLAN) {
-  let n = 0;
-  for (const b of s.blocks) for (const it of b[1]) { n++; const k = s.id + '-' + n; it.key = k; EX[k] = {name: it[1], sid: s.id, kind: it[4] || 'l', it}; }
+const DAILY = window.DAILY;
+const ORIG = JSON.parse(JSON.stringify(window.PLAN));
+// Each exercise keeps a permanent key (item[7]) so history stays linked when the plan is edited.
+// Original exercises use their original position (e.g. s1-4) as the key.
+function keyify(plan) {
+  for (const s of plan) { let n = 0; for (const b of s.blocks) for (const it of b[1]) { n++; if (!it[7]) it[7] = s.id + '-' + n; it.key = it[7]; } }
+  return plan;
+}
+function loadPlan() {
+  try { const c = JSON.parse(localStorage.getItem('wk-plan') || 'null'); if (Array.isArray(c) && c.length) return keyify(c); } catch (e) {}
+  return keyify(JSON.parse(JSON.stringify(ORIG)));
+}
+let PLAN = loadPlan();
+// exercises removed from the plan, kept so their history still shows
+let GONE = {};
+try { GONE = JSON.parse(localStorage.getItem('wk-gone') || '{}') || {}; } catch (e) {}
+let EX = {};
+function buildEX() {
+  EX = {};
+  for (const [k, g] of Object.entries(GONE)) EX[k] = {name: g.name, sid: g.sid, kind: g.kind, it: ['', g.name, 0, '', g.kind], gone: true};
+  for (const s of PLAN) for (const b of s.blocks) for (const it of b[1]) EX[it.key] = {name: it[1], sid: s.id, kind: it[4] || 'l', it};
+}
+buildEX();
+function savePlan() {
+  try { localStorage.setItem('wk-plan', JSON.stringify(PLAN)); localStorage.setItem('wk-gone', JSON.stringify(GONE)); setStatus('Plan saved'); } catch (e) { setStatus('Plan not saved', true); }
+  buildEX();
 }
 const S = id => PLAN.find(s => s.id === id);
+const isBar = it => it[8] !== undefined && it[8] !== null ? !!it[8] : /\b(BB|Front Squat|Power Clean|Bench|Trap Bar|ATG)/i.test(it[1]);
 const holdSecs = reps => /sec/i.test(reps) ? parseInt(reps, 10) || 0 : 0;
 
 const $ = id => document.getElementById(id);
@@ -62,6 +82,25 @@ function lastFor(key, excludeId) {
   }
   return '';
 }
+// weight to try: last session's top weight, +5 lbs if every set hit its reps
+function suggest(it, excludeId) {
+  if ((it[4] || 'l') !== 'l') return null;
+  for (const l of realLogs()) {
+    if (l.id === excludeId) continue;
+    const arr = (l.sets || {})[it.key]; if (!arr) continue;
+    const ws = arr.filter(s => s && parseFloat(s.w) > 0); if (!ws.length) continue;
+    const top = Math.max(...ws.map(s => parseFloat(s.w))), tgt = parseInt(it[3], 10), done = arr.filter(s => s && s.d);
+    const hit = done.length >= it[2] && (!tgt || !!holdSecs(it[3]) || done.every(s => (parseInt(s.r, 10) || tgt) >= tgt));
+    return {w: hit ? top + 5 : top, up: hit, last: top};
+  }
+  return null;
+}
+function weightFor(it, i, sg) {
+  const arr = active && active.sets[it.key] || [];
+  for (let j = i - 1; j >= 0; j--) if (arr[j] && parseFloat(arr[j].w) > 0) return arr[j].w;
+  return sg ? String(sg.w) : '';
+}
+const sugLine = sg => sg ? (sg.up ? `<p class="sug">↑ Try <b>${sg.w} lbs</b> · you hit every rep last time</p>` : `<p class="sug same">Start at <b>${sg.w} lbs</b> · match last time</p>`) : '';
 function bestBefore(key, excludeId) {
   let best = 0;
   for (const l of logs.values()) {
@@ -116,26 +155,28 @@ function getActive(sid) {
   return open || {id: 'l' + Date.now().toString(36), sid, date: t, started: Date.now(), finished: false, sets: {}, note: '', prs: {}};
 }
 
-function setRow(it, i, v) {
-  const k = it.key, kind = it[4] || 'l', hs = holdSecs(it[3]);
+function setRow(it, i, v, sg) {
+  const k = it.key, kind = it[4] || 'l', hs = holdSecs(it[3]), ph = weightFor(it, i, sg) || 'lbs';
   if (kind === 'c') return `<div class="crow" data-k="${k}" data-i="${i}"><span>Set ${i + 1}<small>${esc(it[3])}</small></span><button class="ck" aria-pressed="${!!v.d}" aria-label="Set ${i + 1} done">✓</button></div>`;
   const reps = hs
     ? `<button class="hold" data-sec="${hs}" aria-label="Start ${hs} second hold">⏱ ${hs}s</button>`
     : `<input data-f="r" placeholder="${esc(it[3])}" aria-label="${esc(it[1])} set ${i + 1} reps" value="${esc(v.r)}">`;
-  return `<div class="row${v.d ? ' done' : ''}" data-k="${k}" data-i="${i}"><span class="n">${i + 1}</span><input inputmode="decimal" data-f="w" placeholder="lbs" aria-label="${esc(it[1])} set ${i + 1} weight" value="${esc(v.w)}"><span class="x">×</span>${reps}<button class="ck" aria-pressed="${!!v.d}" aria-label="Set ${i + 1} done">✓</button></div>`;
+  return `<div class="row${v.d ? ' done' : ''}" data-k="${k}" data-i="${i}"><span class="n">${i + 1}</span><input inputmode="decimal" data-f="w" placeholder="${esc(ph)}" aria-label="${esc(it[1])} set ${i + 1} weight" value="${esc(v.w)}"><span class="x">×</span>${reps}<button class="ck" aria-pressed="${!!v.d}" aria-label="Set ${i + 1} done">✓</button></div>`;
 }
 
 function session(sid) {
   const s = S(sid); active = getActive(sid);
+  if (editing) return editView(s);
   if (focus >= 0) return focusView(s);
   const blocks = s.blocks.map(([t, items]) => `<section class="blk"><h2>${t.length === 1 ? 'Block ' + t : esc(t)}</h2>${items.map(it => {
-    const arr = active.sets[it.key] || [], lt = lastFor(it.key, active.id);
+    const arr = active.sets[it.key] || [], lt = lastFor(it.key, active.id), sg = suggest(it, active.id);
     let rows = '';
-    for (let i = 0; i < it[2]; i++) rows += setRow(it, i, arr[i] || {});
-    return `<article class="ex"><div class="exh"><span class="lb">${esc(it[0])}</span><div><h3>${esc(it[1])}</h3>${it[6] ? `<p class="cn">${esc(it[6])}</p>` : ''}<p>${it[2]} × ${esc(it[3])}${it[5] ? ' · ' + esc(it[5]) : ''}${lt ? `<br>Last: <b>${lt}</b>` : ''}</p></div></div>${rows}</article>`;
+    for (let i = 0; i < it[2]; i++) rows += setRow(it, i, arr[i] || {}, sg);
+    const pl = (it[4] || 'l') === 'l' && isBar(it) ? `<button class="platesbtn" data-plates="${it.key}">Plates</button>` : '';
+    return `<article class="ex"><div class="exh"><span class="lb">${esc(it[0])}</span><div class="exi"><h3>${esc(it[1])}</h3>${it[6] ? `<p class="cn">${esc(it[6])}</p>` : ''}<p>${it[2]} × ${esc(it[3])}${it[5] ? ' · ' + esc(it[5]) : ''}${lt ? `<br>Last: <b>${lt}</b>` : ''}</p>${sugLine(sg)}</div>${pl}</div>${rows}</article>`;
   }).join('')}</section>`).join('');
   return `<header class="sh"><a class="back" href="#home">‹ Workouts</a><h1>${s.name}</h1><p>${s.focus} · ${fmtD(active.date)}</p>
-   <button class="focusbtn" id="focusgo"><b>Focus mode</b><span>One exercise at a time, in superset order</span></button></header>
+   <div class="shb"><button class="focusbtn" id="focusgo"><b>Focus mode</b><span>One exercise at a time, in superset order</span></button><button class="editbtn" id="editgo">Edit plan</button></div></header>
   ${blocks}
   <section class="blk"><h2>Notes</h2><textarea class="note" id="note" placeholder="How did it feel? Knees, energy, PRs…">${esc(active.note)}</textarea></section>
   <button class="fin" id="finish">Finish workout</button>
@@ -146,10 +187,10 @@ function focusView(s) {
   const st = steps(s);
   if (focus >= st.length) focus = st.length - 1;
   const p = st[focus], it = p.it, k = it.key, v = (active.sets[k] || [])[p.i] || {};
-  const kind = it[4] || 'l', hs = holdSecs(it[3]), lt = lastFor(k, active.id), nx = st[focus + 1];
+  const kind = it[4] || 'l', hs = holdSecs(it[3]), lt = lastFor(k, active.id), nx = st[focus + 1], sg = suggest(it, active.id), ph = weightFor(it, p.i, sg) || 'lbs';
   let inputs = '';
   if (kind === 'l') inputs = `<div class="fin2" data-k="${k}" data-i="${p.i}">
-     <label>Weight<input inputmode="decimal" data-f="w" placeholder="lbs" value="${esc(v.w)}"></label>
+     <label>Weight${isBar(it) ? `<button class="platesbtn sm" data-plates="${k}">Plates</button>` : ''}<input inputmode="decimal" data-f="w" placeholder="${esc(ph)}" value="${esc(v.w)}"></label>
      ${hs ? `<button class="hold big" data-sec="${hs}">⏱ Start ${hs}s hold</button>` : `<label>Reps<input inputmode="numeric" data-f="r" placeholder="${esc(it[3])}" value="${esc(v.r)}"></label>`}
    </div>`;
   const pct = Math.round(focus / st.length * 100);
@@ -160,12 +201,72 @@ function focusView(s) {
    <div class="fhead"><span class="lb">${esc(it[0])}</span><h1>${esc(it[1])}</h1></div>
    ${it[6] ? `<p class="cn">${esc(it[6])}</p>` : ''}
    <p class="fmeta">Set <b>${p.i + 1}</b> of ${it[2]} · Target <b>${esc(it[3])}</b>${it[5] ? '<br>' + esc(it[5]) : ''}${lt ? `<br>Last: <b>${lt}</b>` : ''}</p>
+   ${sugLine(sg)}
    ${inputs}
    <div data-k="${k}" data-i="${p.i}"><button class="fin" id="fdone">${v.d ? 'Done ✓ · Next →' : 'Done → Next'}</button></div>
    <div class="fnav"><button id="fprev" ${focus ? '' : 'disabled'}>← Back</button><button id="fskip">Skip →</button></div>
    <p class="fnext">${nx ? `Up next: <b>${esc(nx.it[0])} ${esc(nx.it[1])}</b> · set ${nx.i + 1}` : 'Last one. Finish strong.'}</p>
   </div>`;
 }
+
+// ---------- plan editor ----------
+let editing = false;
+function editView(s) {
+  const typ = it => (it[4] || 'l') === 'c' ? 'c' : isBar(it) ? 'b' : 'l';
+  const opt = (v, cur, lab) => `<option value="${v}"${v === cur ? ' selected' : ''}>${lab}</option>`;
+  return `<header class="sh"><button class="back" id="edone">‹ Done editing</button><h1>Edit ${s.name}</h1><p>Changes save as you type. Your history stays linked to each exercise.</p></header>
+  ${s.blocks.map(([t, items], bi) => `<section class="blk"><h2>${t.length === 1 ? 'Block ' + t : esc(t)}</h2>
+   ${items.map((it, ii) => `<article class="ed" data-b="${bi}" data-x="${ii}">
+     <div class="edr"><input class="el" data-e="0" value="${esc(it[0])}" aria-label="Label" placeholder="1a"><input data-e="1" value="${esc(it[1])}" aria-label="Exercise name" placeholder="Exercise name"></div>
+     <div class="edr3"><label>Sets<input data-e="2" inputmode="numeric" value="${it[2]}"></label><label>Reps<input data-e="3" value="${esc(it[3])}"></label><label>Type<select data-e="4">${opt('l', typ(it), 'Weight')}${opt('b', typ(it), 'Barbell')}${opt('c', typ(it), 'Check off')}</select></label></div>
+     <input data-e="6" value="${esc(it[6] || '')}" placeholder="Coach note (optional)" aria-label="Note">
+     <div class="edb"><button data-mv="-1" ${ii ? '' : 'disabled'} aria-label="Move up">↑ Up</button><button data-mv="1" ${ii < items.length - 1 ? '' : 'disabled'} aria-label="Move down">↓ Down</button><button data-rm="1">Remove</button></div>
+   </article>`).join('')}
+   <button class="addex" data-add="${bi}">+ Add exercise to ${t.length === 1 ? 'Block ' + t : esc(t)}</button></section>`).join('')}
+  <p class="hint">Tip: "4e" means each side. Put "sec" in reps (like "30 sec") to get a hold timer.</p>
+  <button class="sub" id="ereset">Reset ${s.name} to the original plan</button>`;
+}
+function editItem(t) {
+  const ed = t.closest('.ed'); if (!ed) return null;
+  return S(view).blocks[+ed.dataset.b][1][+ed.dataset.x];
+}
+
+// ---------- plate calculator ----------
+const PLATES = [45, 35, 25, 10, 5, 2.5];
+const PCOL = {45: '#2b2622', 35: '#e2412b', 25: '#f2b600', 10: '#2f8f5b', 5: '#6f7782', 2.5: '#b9bec6'};
+let bars = {};
+try { bars = JSON.parse(localStorage.getItem('wk-bars') || '{}') || {}; } catch (e) {}
+const sheet = $('sheet');
+let plateKey = '';
+function openPlates(k, w) {
+  plateKey = k;
+  const it = EX[k].it, bar = bars[k] || (/trap bar/i.test(it[1]) ? 55 : 45);
+  sheet.innerHTML = `<div class="sh2" role="dialog" aria-label="Plate calculator">
+    <div class="shh"><div><small>Plate calculator</small><h2>${esc(it[1])}</h2></div><button data-close aria-label="Close">✕</button></div>
+    <label class="pwl">Total weight (lbs)<input id="pw" inputmode="decimal" value="${esc(w || '')}" placeholder="e.g. 185"></label>
+    <div class="bars">${[45, 35, 55, 65, 0].map(b => `<button data-bar="${b}" class="${b === bar ? 'on' : ''}">${b ? b + ' lb ' + (b >= 55 ? 'trap' : 'bar') : 'No bar'}</button>`).join('')}</div>
+    <div id="pout"></div></div>`;
+  sheet.dataset.bar = bar;
+  sheet.hidden = false; drawPlates();
+}
+function drawPlates() {
+  const w = parseFloat($('pw').value), bar = +sheet.dataset.bar, out = $('pout');
+  if (!(w > 0)) { out.innerHTML = '<p class="hint">Type the total weight you want on the bar.</p>'; return; }
+  if (w < bar) { out.innerHTML = `<p class="hint">That's less than the ${bar} lb bar.</p>`; return; }
+  let side = (w - bar) / 2; const use = [];
+  for (const p of PLATES) while (side >= p - 1e-9) { use.push(p); side -= p; }
+  const made = bar + use.reduce((a, b) => a + b, 0) * 2;
+  const plate = p => `<i style="background:${PCOL[p]};height:${40 + p * 1.9}px" title="${p}"><span>${p}</span></i>`;
+  out.innerHTML = `<div class="bb"><div class="sleeve l">${use.slice().reverse().map(plate).join('')}</div><div class="shaft"></div><div class="sleeve">${use.map(plate).join('')}</div></div>
+    <p class="each">${use.length ? 'Each side: <b>' + use.join(' + ') + '</b>' : 'Just the bar'}</p>
+    ${Math.abs(made - w) > 1e-6 ? `<p class="hint">Closest you can load: <b>${made} lbs</b></p>` : `<p class="hint">${bar ? bar + ' lb bar + ' : ''}${use.length * 2} plates = <b>${made} lbs</b></p>`}`;
+}
+sheet.addEventListener('input', e => { if (e.target.id === 'pw') drawPlates(); });
+sheet.addEventListener('click', e => {
+  if (e.target === sheet || e.target.closest('[data-close]')) { sheet.hidden = true; return; }
+  const b = e.target.closest('[data-bar]');
+  if (b) { sheet.dataset.bar = b.dataset.bar; bars[plateKey] = +b.dataset.bar; try { localStorage.setItem('wk-bars', JSON.stringify(bars)); } catch (er) {} for (const x of sheet.querySelectorAll('[data-bar]')) x.classList.toggle('on', x === b); drawPlates(); }
+});
 
 function summary() {
   const l = logs.get(summaryId) || realLogs().find(x => x.finished);
@@ -231,7 +332,7 @@ function history() {
 function render() {
   const h = (location.hash || '#home').slice(1);
   const nv = ['home', 'daily', 'history', 'summary', 's1', 's2', 's3', 'runs'].includes(h) ? h : 'home';
-  if (nv !== view) focus = -1;
+  if (nv !== view) { focus = -1; editing = false; }
   view = nv;
   app.innerHTML = view === 'home' ? home() : view === 'daily' ? daily() : view === 'history' ? history() : view === 'summary' ? summary() : session(view);
   document.body.classList.toggle('focusing', focus >= 0 && !!S(view));
@@ -389,6 +490,10 @@ function saveActive() { if (!logs.has(active.id)) active.started = Date.now(); l
 function markDone(k, i, row, force) {
   const s = setOf(k, i), was = s.d;
   s.d = force ? true : !s.d;
+  if (s.d && !s.w && EX[k].kind === 'l') {
+    const fill = weightFor(EX[k].it, i, suggest(EX[k].it, active.id));
+    if (fill) { s.w = fill; const wi = row && row.querySelector('[data-f=w]'); if (wi) wi.value = fill; }
+  }
   if (s.d && !s.r && EX[k].kind === 'l') {
     const it = EX[k].it, num = parseInt(it[3], 10);
     if (num) { s.r = holdSecs(it[3]) ? it[3] : String(num); const r = row && row.querySelector('[data-f=r]'); if (r) r.value = s.r; }
@@ -408,6 +513,13 @@ function finishWorkout() {
 
 app.addEventListener('input', e => {
   const t = e.target;
+  if (t.dataset.e !== undefined && editing) {
+    const it = editItem(t); if (!it) return;
+    const f = +t.dataset.e;
+    if (f === 2) { const n = parseInt(t.value, 10); if (n > 0) it[2] = Math.min(n, 12); }
+    else if (f !== 4) it[f] = t.value;
+    savePlan(); return;
+  }
   if (t.id === 'note' && active) { active.note = t.value; saveActive(); return; }
   const f = t.dataset.f; if (!f || !active) return;
   const row = t.closest('[data-k]'); const s = setOf(row.dataset.k, +row.dataset.i); s[f] = t.value; saveActive();
@@ -415,6 +527,7 @@ app.addEventListener('input', e => {
 app.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'pk') { progKey = t.value; render(); }
+  if (t.dataset.e === '4' && editing) { const it = editItem(t); if (it) { it[4] = t.value === 'c' ? 'c' : 'l'; it[8] = t.value === 'b'; savePlan(); } }
   if (t.id === 'restore' && t.files[0]) {
     t.files[0].text().then(txt => {
       const d = JSON.parse(txt);
@@ -427,6 +540,42 @@ app.addEventListener('change', e => {
 });
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.plates) {
+    const k = b.dataset.plates, row = b.closest('[data-k]');
+    let w = row ? (row.querySelector('[data-f=w]') || {}).value : '';
+    if (!w && active) { const arr = active.sets[k] || []; const last = arr.filter(x => x && parseFloat(x.w) > 0).pop(); w = last ? last.w : ''; }
+    if (!w && active) { const sg = suggest(EX[k].it, active.id); w = sg ? String(sg.w) : ''; }
+    openPlates(k, w); return;
+  }
+  if (b.id === 'editgo') { editing = true; render(); scrollTo(0, 0); return; }
+  if (b.id === 'edone') { editing = false; render(); scrollTo(0, 0); return; }
+  if (b.id === 'ereset') {
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to reset (history is kept)'; return; }
+    const s = S(view), o = keyify(JSON.parse(JSON.stringify(ORIG))).find(x => x.id === view);
+    const keep = new Set(o.blocks.flatMap(x => x[1]).map(it => it[7]));
+    for (const it of s.blocks.flatMap(x => x[1])) if (!keep.has(it[7])) GONE[it[7]] = {name: it[1], sid: view, kind: it[4] || 'l'};
+    for (const k of keep) delete GONE[k];
+    s.blocks = o.blocks; keyify(PLAN); savePlan(); render(); return;
+  }
+  if (editing && b.dataset.mv) {
+    const ed = b.closest('.ed'), list = S(view).blocks[+ed.dataset.b][1], i = +ed.dataset.x, j = i + +b.dataset.mv;
+    if (j >= 0 && j < list.length) { [list[i], list[j]] = [list[j], list[i]]; savePlan(); render(); }
+    return;
+  }
+  if (editing && b.dataset.rm) {
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap to confirm'; return; }
+    const ed = b.closest('.ed'), list = S(view).blocks[+ed.dataset.b][1], it = list[+ed.dataset.x];
+    GONE[it[7]] = {name: it[1], sid: view, kind: it[4] || 'l'};
+    list.splice(+ed.dataset.x, 1); savePlan(); render(); return;
+  }
+  if (editing && b.dataset.add) {
+    const list = S(view).blocks[+b.dataset.add][1];
+    list.push(['•', 'New exercise', 3, '10', 'l', '', '', 'x' + Date.now().toString(36)]);
+    keyify(PLAN); savePlan(); render();
+    const eds = document.querySelectorAll('.ed'); const last = [...eds].filter(x => x.dataset.b === b.dataset.add).pop();
+    if (last) { last.scrollIntoView({block: 'center'}); const n = last.querySelector('[data-e="1"]'); n.focus(); n.select(); }
+    return;
+  }
   if (b.classList.contains('hold')) {
     const row = b.closest('[data-k]');
     startHold(+b.dataset.sec, {sides: !!b.dataset.sides || (row && (/e$/.test(EX[row.dataset.k].it[3]) || /^SL\b/.test(EX[row.dataset.k].name))), onDone: row ? () => {
