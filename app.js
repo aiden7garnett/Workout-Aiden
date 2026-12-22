@@ -638,5 +638,17 @@ rest.setAttribute('role', 'button'); rest.tabIndex = 0; rest.addEventListener('c
 load();
 render();
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// check for a new version each time the app opens, and reload once when it arrives
+if ('serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(r => {
+    r.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update().catch(() => {}); });
+  }).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!had || reloaded || focus >= 0 || (H && H.phase !== 'done')) return;
+    reloaded = true; location.reload();
+  });
+}
 }

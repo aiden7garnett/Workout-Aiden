@@ -1,10 +1,11 @@
 // Offline support: keeps a copy of the app on the phone.
 // Bump VERSION whenever you change any file so phones pick up the update.
-const VERSION = 'v5';
+const VERSION = 'v6';
 const FILES = ['./', './index.html', './app.js', './plan.js', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' skips GitHub's 10-minute copy so a new version really gets the new files
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -16,7 +17,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   const cached = () => caches.match(e.request, {ignoreSearch: true}).then(r => r || caches.match('./index.html'));
-  const net = fetch(e.request).then(r => {
+  const net = fetch(e.request, {cache: 'no-cache'}).then(r => {
     if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
     return r;
   });
