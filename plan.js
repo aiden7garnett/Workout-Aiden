@@ -50,6 +50,6 @@ window.DAILY = [
   ['Knee Extension ISO', 'https://youtube.com/shorts/o_YCb9T_BTg?si=PMX_gE2Bpo7PkTS4', ['3x/day, every 4–6 hours. Hold 30–45 seconds each leg.', 'ISO wall sit', 'Front heel elevated split squat', 'Knee extension machine ISOs', 'Sit down and press a yoga ball against the wall'], 30],
   ['Airplane / Hip Shifts', 'https://youtube.com/shorts/rpV6Dhm8qqU?si=L_Ny3ODd5D4k65bm', ['Wall-supported airplanes', 'Foam roller on wall (ab & ad)', 'Quadruped hip shifts', 'Standing hip shifts']],
   ['Foot / Ankle Mobility', 'https://youtube.com/shorts/u1ODKbB095g?si=wvcYxVCA0otiq0dP', ['Toe extension: toe sits, alternating toe control', 'Ankle rockers: heel on ground, weighted', 'Plantar flexion: seated anterior tib stretch']],
-  ['Hamstring ISO', '', ['Soleus holds (toes on wall)', 'Heel on elevated surface with long lever']],
+  ['Hamstring ISO', '', ['Soleus holds (toes on wall)', 'Heel on elevated surface with long lever'], 30],
   ['Thoracic Mobility', 'https://youtube.com/shorts/0kufxXDBXw8?si=paSrQdEzvu0WxmAG', ['Quadruped thoracic rotations with foam roller', 'Half-kneeling against the wall']]
 ];
